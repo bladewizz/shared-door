@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Shared Door</title>
+<style>
+html, body { margin: 0; width: 100%; height: 100%; background: #10131c; color: #eef0f6; font: 16px/1.4 system-ui, sans-serif; overflow: hidden; user-select: none; }
+#game { width: 100vw; height: 100vh; display: block; outline: none; background: #10131c; }
+#status { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 12px; padding: 16px; }
+#bar { width: 240px; height: 10px; border-radius: 5px; background: #2c3245; overflow: hidden; margin: 0 auto; }
+#fill { width: 0; height: 100%; background: #35ccff; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Shared Door, played with keyboard and mouse"></canvas>
+<div id="status" role="status"><div id="text">Loading</div><div id="bar"><div id="fill"></div></div></div>
+<script>
+const canvas = document.getElementById("game"), statusBox = document.getElementById("status"), text = document.getElementById("text");
+const stop = message => { document.getElementById("bar")?.remove(); text.textContent = message; };
+document.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("pointerdown", () => canvas.focus());
+// Browsers refuse to capture the mouse for about a second after Esc. Without this, Unity shows an error box for it.
+const requestLock = canvas.requestPointerLock?.bind(canvas);
+if (requestLock) canvas.requestPointerLock = (...args) => Promise.resolve(requestLock(...args)).catch(() => {});
+if (matchMedia("(hover: none) and (pointer: coarse)").matches) {
+  stop("This game needs a keyboard and mouse. Open it on a computer.");
+} else {
+  const loader = document.createElement("script");
+  loader.src = "Build/BuildWeb.loader.js";
+  loader.onerror = () => stop("The game could not load. Refresh the page to try again.");
+  loader.onload = () => createUnityInstance(canvas, {
+    dataUrl: "Build/BuildWeb.data.unityweb",
+    frameworkUrl: "Build/BuildWeb.framework.js.unityweb",
+    codeUrl: "Build/BuildWeb.wasm.unityweb",
+    companyName: "Shared Door",
+    productName: "Shared Door",
+    productVersion: "1.0",
+    // The game draws two rooms at once, so very sharp screens are capped to keep it smooth
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
+    showBanner: () => {}
+  }, p => { document.getElementById("fill").style.width = 100 * p + "%"; })
+    .then(() => { statusBox.remove(); canvas.focus(); })
+    .catch(() => stop("The game could not start. Try a recent version of Chrome, Edge or Firefox."));
+  document.body.append(loader);
+}
+</script>
+</body>
+</html>
